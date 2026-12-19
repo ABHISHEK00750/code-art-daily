@@ -1,0 +1,7 @@
+# Code-art reels: rendering + export
+pygame>=2.5
+numpy>=1.26
+imageio>=2.34
+imageio-ffmpeg>=0.5
+# Recording the interactive web pages (pages/*.html) as reels
+playwright>=1.45

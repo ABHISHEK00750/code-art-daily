@@ -1,0 +1,9 @@
+video/
+*.mp4
+*.wav
+*.png
+__pycache__/
+.env
+*.out
+_*.py
+chunks/
