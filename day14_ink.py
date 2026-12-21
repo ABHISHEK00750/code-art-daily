@@ -358,7 +358,12 @@ class Ink(Scene):
             gy, gx = np.mgrid[y0:y1, x0i:x1i]
             q = ((gx - x) / r) ** 2 + ((gy - y) / (r * 1.25)) ** 2
             thick = np.sqrt(np.clip(1 - q, 0, 1))
-            tau[y0:y1, x0i:x1i] += thick[..., None] * np.array(k) * 3.2
+            # clip the drop's window to the image (drops can sit partly outside the frame)
+            th, tw = tau.shape[:2]
+            cy0, cy1, cx0, cx1 = max(y0, 0), min(y1, th), max(x0i, 0), min(x1i, tw)
+            if cy1 > cy0 and cx1 > cx0:
+                tau[cy0:cy1, cx0:cx1] += (thick[cy0 - y0:cy1 - y0, cx0 - x0i:cx1 - x0i][..., None]
+                                          * np.array(k) * 3.2)
             lights.append((x - 0.3 * r, y - 0.45 * r, r))
         return lights
 
@@ -376,10 +381,12 @@ class Ink(Scene):
         rgb *= (1 - 0.32 * np.exp(-(rows / 1.4) ** 2) - 0.08 * np.exp(-((rows + 4) / 3) ** 2))[..., None]
         rgb += (22 * np.exp(-((rows - 3.5) / 1.6) ** 2))[..., None]
         for x, y, r in lights:                               # specular glint on falling drops
-            y0, x0 = int(y - r), int(x - r)
-            gy, gx = np.mgrid[y0:y0 + 2 * int(r), x0:x0 + 2 * int(r)]
-            rgb[y0:y0 + 2 * int(r), x0:x0 + 2 * int(r)] += \
-                (200 * np.exp(-(((gx - x) ** 2 + (gy - y) ** 2) / (0.09 * r * r))))[..., None]
+            y0, x0, n = int(y - r), int(x - r), 2 * int(r)
+            gy, gx = np.mgrid[y0:y0 + n, x0:x0 + n]
+            glint = (200 * np.exp(-(((gx - x) ** 2 + (gy - y) ** 2) / (0.09 * r * r))))[..., None]
+            cy0, cy1, cx0, cx1 = max(y0, 0), min(y0 + n, rgb.shape[0]), max(x0, 0), min(x0 + n, rgb.shape[1])
+            if cy1 > cy0 and cx1 > cx0:                      # drops can be partly above the frame
+                rgb[cy0:cy1, cx0:cx1] += glint[cy0 - y0:cy1 - y0, cx0 - x0:cx1 - x0]
 
         rgb += self.grain * (0.5 + 0.5 * np.exp(-tau.mean(axis=2, keepdims=True)))
         self.canvas.blit(to_surface(rgb, self.size), (0, 0))
