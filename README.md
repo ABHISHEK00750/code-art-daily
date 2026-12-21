@@ -160,9 +160,7 @@ python export_all.py --all          # every day, in parallel chunks
 
 `xmas_name_tree.py` — Christmas - a fir tree coded out of one person's name.
 
-### solstice 2026
 
-`solstice_2026.py` — Winter solstice 2026: the longest night, as a solargraph of 184 sun paths.
 
 ## Shared modules
 
